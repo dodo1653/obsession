@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Copy, Check, ExternalLink } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Lenis from '@studio-freight/lenis'
@@ -15,39 +15,38 @@ const TOKEN = {
 
 function useMarketCap(address: string) {
   const [marketCap, setMarketCap] = useState<string>('---')
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetchMarketCap = async () => {
       try {
-        const res = await fetch(`https://frontend-api.pump.fun/coins/${address}`)
-        if (res.ok) {
-          const data = await res.json()
-          if (data?.usd_market_cap) {
-            const mc = data.usd_market_cap
-            if (mc >= 1e6) setMarketCap(`$${(mc / 1e6).toFixed(2)}M`)
-            else if (mc >= 1e3) setMarketCap(`$${(mc / 1e3).toFixed(2)}K`)
-            else setMarketCap(`$${mc.toFixed(2)}`)
-          }
+        const res = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${address}`)
+        if (!res.ok) return
+        const data = await res.json()
+        const mc = Number(data?.pairs?.[0]?.marketCapUsd || data?.pairs?.[0]?.fdv)
+        if (Number.isFinite(mc) && mc > 0) {
+          if (mc >= 1e6) setMarketCap(`$${(mc / 1e6).toFixed(2)}M`)
+          else if (mc >= 1e3) setMarketCap(`$${(mc / 1e3).toFixed(2)}K`)
+          else setMarketCap(`$${mc.toFixed(2)}`)
+          return
         }
       } catch (e) {
-        console.log('Market cap fetch failed, using fallback')
+        console.log('Market cap fetch failed')
       }
-      setLoading(false)
+      setMarketCap('---')
     }
     fetchMarketCap()
     const interval = setInterval(fetchMarketCap, 15000)
     return () => clearInterval(interval)
   }, [address])
 
-  return { marketCap, loading }
+  return { marketCap }
 }
 
 function useLenis() {
   useEffect(() => {
     const lenis = new Lenis({
       duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     })
 
@@ -420,7 +419,7 @@ function Footer() {
           viewport={{ once: true }}
           className="ft-meta"
         >
-          <div>© 2025 OBSESSION</div>
+          <div>© 2026 OBSESSION</div>
           <div>INSPIRED BY THE FILM</div>
           <div style={{ marginTop: '12px', fontSize: '10px', opacity: 0.5 }}>
             NOT FINANCIAL ADVICE · $OBSESSION
@@ -441,11 +440,9 @@ function Nav() {
   }, [])
 
   return (
-    <header className={`header ${scrolled ? 'scrolled' : ''}`}>
+    <nav className="header">
       <div className="header-wrap">
-        <div className="header-logo">
-          <span className="glow-text">$OBSESSION</span>
-        </div>
+        <div className="header-logo">$OBSESSION</div>
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
           <a
             href={TOKEN.xUrl}
@@ -462,7 +459,7 @@ function Nav() {
           </a>
         </div>
       </div>
-    </header>
+    </nav>
   )
 }
 
