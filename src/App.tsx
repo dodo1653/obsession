@@ -137,7 +137,7 @@ function Hero() {
           transition={{ duration: 1.2, delay: 0.2 }}
           className="hero-art"
         >
-          <img src="/obsession1.jpg" alt="OBSESSION" className="hero-gif" />
+          <img src="/hero.gif" alt="OBSESSION" className="hero-gif" />
         </motion.div>
 
         <motion.h1
